@@ -110,12 +110,13 @@ def compute_rate_of_spread(
     U = np.maximum(U, np.zeros_like(U))
     phi_w = c * U**b * (B / B_op) ** -e
     # Slope Factor
-    # Phi is the slope between the two locations (i.e. the change in elevation).
-    # The model calls for the tangent of the slope angle between the two points,
-    # but we can approximate this by projecting the slope along the direction
-    # of travel
-    slope_along_angle_of_travel = -slope_mag * np.cos(slope_dir + angle_of_travel)
-    sign = -1 + 2 * (slope_along_angle_of_travel > 0)
+    # slope_dir is the steepest-ASCENT direction in image coordinates (+y down),
+    # angle_of_travel is in math coordinates (+y up). Reflecting slope_dir into the
+    # math frame gives -slope_dir, so the uphill component of travel is
+    #     slope_mag * cos(-slope_dir - angle_of_travel) = slope_mag * cos(slope_dir + angle_of_travel)
+    # which is POSITIVE when travelling uphill. (Previously negated -> inverted sign.)
+    slope_along_angle_of_travel = slope_mag * np.cos(slope_dir + angle_of_travel)
+    sign = -1 + 2 * (slope_along_angle_of_travel > 0)   # +1 uphill, -1 downhill
     phi_s = 5.275 * B**-0.3 * sign * slope_along_angle_of_travel**2
     # Effective Heating Number
     epsilon = np.exp(-138 / sigma)
