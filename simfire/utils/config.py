@@ -808,14 +808,8 @@ class Config:
             else:
                 fire_initial_position = pos
     
-            burned_positions_raw = self.yaml_data["fire"].get("burned_positions")
-            if burned_positions_raw is not None:
-                burned_positions = self._parse_point_or_points(
-                    burned_positions_raw, "burned_positions"
-                )
-            else:
-                burned_positions = None
-    
+            burned_positions = self._load_burned_positions()
+                
             return FireConfig(
                 fire_initial_position,
                 diagonal_spread,
@@ -835,14 +829,8 @@ class Config:
             pos_x = rng.integers(screen_size[1], dtype=int)
             pos_y = rng.integers(screen_size[0], dtype=int)
     
-            burned_positions_raw = self.yaml_data["fire"].get("burned_positions")
-            if burned_positions_raw is not None:
-                burned_positions = self._parse_point_or_points(
-                    burned_positions_raw, "burned_positions"
-                )
-            else:
-                burned_positions = None
-    
+            burned_positions = self._load_burned_positions()
+                
             return FireConfig(
                 (pos_x, pos_y),
                 diagonal_spread,
@@ -852,13 +840,7 @@ class Config:
             )
     
         elif fire_init_pos_type == "historical":
-            burned_positions_raw = self.yaml_data["fire"].get("burned_positions")
-            if burned_positions_raw is not None:
-                burned_positions = self._parse_point_or_points(
-                    burned_positions_raw, "burned_positions"
-                )
-            else:
-                burned_positions = None
+            burned_positions = self._load_burned_positions()
     
             return FireConfig(
                 (self.historical_layer.fire_start_x, self.historical_layer.fire_start_y),
@@ -873,6 +855,17 @@ class Config:
                 f"({fire_init_pos_type}) is not supported"
             )
 
+    def _load_burned_positions(self) -> Optional[InitPosType]:
+        """
+        Optional pre-burned cells. A missing key, None, or an empty list all mean
+        "no pre-burned cells" and return None. Non-empty values are parsed with the
+        same (x, y) rules as fire_initial_position.
+        """
+        raw = self.yaml_data["fire"].get("burned_positions")
+        if raw is None or (isinstance(raw, (list, tuple)) and len(raw) == 0):
+            return None
+        return self._parse_point_or_points(raw, "burned_positions")
+    
     def _load_historical(self) -> HistoricalConfig:
         """Load the HistoricalConfig from the YAML data.
 
